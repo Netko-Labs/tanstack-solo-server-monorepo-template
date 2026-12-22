@@ -235,8 +235,8 @@ Architecture rules:
   rule; `trpc` wires routers and validates the edge.
 - In `service`, name folders general-to-specific — `{kind}/{entity}/{name}.ts`. Only a
   provider-backed integration inverts it (`email/resend/`).
-- **Every query and mutation declares both `.input()` and `.output()`**, and both schemas come
-  from `domain`. An inline `z.object(...)` in a router means a schema is missing from `domain`;
+- **Every query and mutation declares `.output()`, and `.input()` when it takes one.** Both schemas
+  come from `domain`. An inline `z.object(...)` in a router means a schema is missing from `domain`;
   the `trpc` package does not depend on zod. Subscriptions declare `.input()` only, because tRPC's
   output parser would consume the async iterable; their events are typed and parsed in service.
 - Role or permission gates are parameterized procedure builders in `trpc/shared/{concern}.ts` that
