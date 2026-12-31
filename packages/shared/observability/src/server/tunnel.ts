@@ -44,6 +44,11 @@ export async function handleSentryTunnel(
   if (allowed.length === 0) return new Response('tunnel not configured', { status: 404 })
   const body = await readCapped(request, maxBytes)
   if (!body) return new Response('payload too large', { status: 413 })
-  const forwarded = new Request(request.url, { method: 'POST', body })
+  // @sentry/core answers 411 without a declared length; a Request built from bytes carries none.
+  const forwarded = new Request(request.url, {
+    method: 'POST',
+    body,
+    headers: { 'content-length': String(body.byteLength) },
+  })
   return handleTunnelRequest({ request: forwarded, allowedDsns: allowed })
 }
