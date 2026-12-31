@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@temp-repo/typescript-config": "workspace:*",
-    "glob": "^13.0.7"
+    "glob": "^15.0.20"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",

@@ -17,6 +17,6 @@
   "dependencies": {
     "@temp-repo/typescript-config": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^3.4.12"
+    "postgres": "^4.4.0"
   }
 }
