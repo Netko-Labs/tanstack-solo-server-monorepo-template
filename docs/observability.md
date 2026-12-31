@@ -11,13 +11,13 @@ helpers); studio-config reads the env once into `studioEnvConfig.observability`.
    and its public key.
 2. In Coolify, set on the application:
 
-   | Variable | Value | Build variable |
-   | --- | --- | --- |
-   | `SENTRY_DSN` | the DSN | no |
-   | `VITE_SENTRY_DSN` | the DSN (browser; may equal `SENTRY_DSN`) | **yes** (the tunnel also reads it at runtime) |
-   | `OTEL_EXPORTER_OTLP_ENDPOINT` | `https://<host>/otlp` (the exporters append `/v1/traces`, `/v1/logs`) | no |
-   | `OTEL_EXPORTER_OTLP_HEADERS` | `x-codewhiskers-key=<public_key>` | no |
-   | `SENTRY_ENVIRONMENT` | `staging` on staging (it runs `NODE_ENV=production`) | yes |
+   | Variable                      | Value                                                                 | Build variable                                |
+   | ----------------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
+   | `SENTRY_DSN`                  | the DSN                                                               | no                                            |
+   | `VITE_SENTRY_DSN`             | the DSN (browser; may equal `SENTRY_DSN`)                             | **yes** (the tunnel also reads it at runtime) |
+   | `OTEL_EXPORTER_OTLP_ENDPOINT` | `https://<host>/otlp` (the exporters append `/v1/traces`, `/v1/logs`) | no                                            |
+   | `OTEL_EXPORTER_OTLP_HEADERS`  | `x-codewhiskers-key=<public_key>`                                     | no                                            |
+   | `SENTRY_ENVIRONMENT`          | `staging` on staging (it runs `NODE_ENV=production`)                  | yes                                           |
 
 3. Enable Configuration → Advanced → **Include Source Commit in Build**, so `SOURCE_COMMIT` reaches
    the build and the browser events carry the release. Server release is `SENTRY_RELEASE`, else
@@ -33,17 +33,17 @@ tuning knobs (`OTEL_BSP_*`, `OTEL_EXPORTER_OTLP_COMPRESSION=gzip`).
 
 ## Signal map
 
-| Signal | Produced by | File |
-| --- | --- | --- |
-| Server error | tRPC `onError`, INTERNAL_SERVER_ERROR only, tagged `transport`/`trpc.path`, with the user id | `trpc/src/shared/error-report/`, wired in `routes/api/trpc/$.ts` and `server/trpc-ws.ts` |
-| Server error | Server-route throws (not redirect/notFound) | `start.ts` request middleware |
-| Server error | Server-function throws | `start.ts` function middleware |
-| Server error | Uncaught exceptions and rejections | Sentry's default process handlers |
-| Browser error | Route loader/render errors, global errors, query/mutation errors the server never answered | `router.tsx` `defaultOnCatch`, `integrations/observability/`, the QueryClient caches |
-| Trace span | `METHOD /path` per request (not `/api/health`, `/api/monitor`) | `start.ts` |
-| Trace span | `trpc.{type} {path}` per procedure, outermost middleware | `trpc/src/init.ts` |
-| Trace span | better-auth's own spans (`handler /get-session`, `db findOne session`, plugin hooks), through the global tracer | better-auth itself |
-| Log record | Every pino line at `info`+ while OTLP is on | `server/plugins/observability.ts` → `createOtlpLogStream` |
+| Signal        | Produced by                                                                                                     | File                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Server error  | tRPC `onError`, INTERNAL_SERVER_ERROR only, tagged `transport`/`trpc.path`, with the user id                    | `trpc/src/shared/error-report/`, wired in `routes/api/trpc/$.ts` and `server/trpc-ws.ts` |
+| Server error  | Server-route throws (not redirect/notFound)                                                                     | `start.ts` request middleware                                                            |
+| Server error  | Server-function throws                                                                                          | `start.ts` function middleware                                                           |
+| Server error  | Uncaught exceptions and rejections                                                                              | Sentry's default process handlers                                                        |
+| Browser error | Route loader/render errors, global errors, query/mutation errors the server never answered                      | `router.tsx` `defaultOnCatch`, `integrations/observability/`, the QueryClient caches     |
+| Trace span    | `METHOD /path` per request (not `/api/health`, `/api/monitor`)                                                  | `start.ts`                                                                               |
+| Trace span    | `trpc.{type} {path}` per procedure, outermost middleware                                                        | `trpc/src/init.ts`                                                                       |
+| Trace span    | better-auth's own spans (`handler /get-session`, `db findOne session`, plugin hooks), through the global tracer | better-auth itself                                                                       |
+| Log record    | Every pino line at `info`+ while OTLP is on                                                                     | `server/plugins/observability.ts` → `createOtlpLogStream`                                |
 
 Browser events go to `POST /api/monitor`, which forwards an envelope only to an allowed DSN
 (`SENTRY_DSN`, `VITE_SENTRY_DSN`) and caps bodies at 1 MiB; it answers 404 when no DSN is set. With
@@ -64,7 +64,9 @@ is active), the OTLP log record (`traceId`) and the error event (`contexts.trace
 ```ts
 import { withSpan } from '@temp-repo/observability/server'
 
-await withSpan('room.replay', { 'room.id': roomId }, async (span) => { /* … */ })
+await withSpan('room.replay', { 'room.id': roomId }, async (span) => {
+  /* … */
+})
 ```
 
 There is no auto-instrumentation: Nitro bundles dependencies into `.output/server/_libs`, where
@@ -95,11 +97,11 @@ Tests never receive telemetry env (`turbo.json` does not pass it).
 
 ## Troubleshooting
 
-| Symptom | Cause |
-| --- | --- |
-| OTLP 401 | Wrong key in `OTEL_EXPORTER_OTLP_HEADERS`, or the project does not exist yet |
-| OTLP 415 | A protobuf exporter is in use; this package always uses the JSON ones |
-| OTLP 413 | Batches over code-whiskers' 5 MB cap: lower `OTEL_BSP_MAX_EXPORT_BATCH_SIZE` |
+| Symptom                              | Cause                                                                                  |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| OTLP 401                             | Wrong key in `OTEL_EXPORTER_OTLP_HEADERS`, or the project does not exist yet           |
+| OTLP 415                             | A protobuf exporter is in use; this package always uses the JSON ones                  |
+| OTLP 413                             | Batches over code-whiskers' 5 MB cap: lower `OTEL_BSP_MAX_EXPORT_BATCH_SIZE`           |
 | Browser events 403 at `/api/monitor` | The bundle's `VITE_SENTRY_DSN` is not in the runtime allow-list; set it at runtime too |
-| Release is `dev` | `SOURCE_COMMIT` missing: check `/api/health` and the Coolify build toggle |
-| Staging shows as production | `SENTRY_ENVIRONMENT` unset (staging runs `NODE_ENV=production`) |
+| Release is `dev`                     | `SOURCE_COMMIT` missing: check `/api/health` and the Coolify build toggle              |
+| Staging shows as production          | `SENTRY_ENVIRONMENT` unset (staging runs `NODE_ENV=production`)                        |

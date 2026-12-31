@@ -49,7 +49,7 @@ app installed, replace that label with `ubuntu-latest` in `.github/workflows/ci.
 
 ## ⚡ Quick start
 
-Prerequisites: [Bun](https://bun.sh/) 1.4.0 (the `packageManager` version; older Bun lacks the Redis
+Prerequisites: [Bun](https://bun.sh/) 1.5.0 (the `packageManager` version; older Bun lacks the Redis
 client and cannot apply the nitro patch) and Docker (Postgres and Redis run from
 `apps/studio/compose.yml`).
 
@@ -92,20 +92,20 @@ __tests__/               built-server smoke; unit tests sit in a __tests__/ besi
 Read these files in order to see one feature cross every layer. The rules behind them are in
 [`docs/conventions.md`](docs/conventions.md) §3–§5.
 
-| Layer | File | Role |
-| --- | --- | --- |
-| domain | `packages/studio/domain/src/db/todos.ts` | the `todo` table |
-| domain | `packages/studio/domain/src/entities/todos.ts` | drizzle-zod insert/select schemas, refined with limits |
-| domain | `packages/studio/domain/src/schemas/todos.ts` | hand-written inputs and the list result |
-| domain | `packages/studio/domain/src/values/todos.ts` | limits and `TODO_ERROR_CODES`, shared with the client |
-| service | `packages/studio/service/src/queries/todos/get-todos.ts` | a read that calls drizzle, scoped to the owner |
-| service | `packages/studio/service/src/mutations/todos/update-todo.ts` | a write that throws `TodoError('not_found')` |
-| service | `packages/studio/service/src/mutations/todos/__tests__/ownership.test.ts` | the ownership where-clause, against Postgres |
-| trpc | `packages/studio/trpc/src/routers/todos/mutations.ts` | `.input()`/`.output()` from domain, no zod import |
-| trpc | `packages/studio/trpc/src/init.ts` | procedures, logging/span middleware, service-error mapping |
-| app | `apps/studio/src/routes/_authed/route.tsx` | the gate: `getSession` server fn, redirect, session in context |
-| app | `apps/studio/src/components/todos/todos-example/lib/hooks/use-toggle-todo.ts` | one `mutationOptions` hook per action, list invalidation |
-| app | `apps/studio/src/components/todos/todos-example/lib/hooks/use-todos-list.ts` | the list-hook contract: `isError`, error copy, `retry` |
+| Layer   | File                                                                          | Role                                                           |
+| ------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| domain  | `packages/studio/domain/src/db/todos.ts`                                      | the `todo` table                                               |
+| domain  | `packages/studio/domain/src/entities/todos.ts`                                | drizzle-zod insert/select schemas, refined with limits         |
+| domain  | `packages/studio/domain/src/schemas/todos.ts`                                 | hand-written inputs and the list result                        |
+| domain  | `packages/studio/domain/src/values/todos.ts`                                  | limits and `TODO_ERROR_CODES`, shared with the client          |
+| service | `packages/studio/service/src/queries/todos/get-todos.ts`                      | a read that calls drizzle, scoped to the owner                 |
+| service | `packages/studio/service/src/mutations/todos/update-todo.ts`                  | a write that throws `TodoError('not_found')`                   |
+| service | `packages/studio/service/src/mutations/todos/__tests__/ownership.test.ts`     | the ownership where-clause, against Postgres                   |
+| trpc    | `packages/studio/trpc/src/routers/todos/mutations.ts`                         | `.input()`/`.output()` from domain, no zod import              |
+| trpc    | `packages/studio/trpc/src/init.ts`                                            | procedures, logging/span middleware, service-error mapping     |
+| app     | `apps/studio/src/routes/_authed/route.tsx`                                    | the gate: `getSession` server fn, redirect, session in context |
+| app     | `apps/studio/src/components/todos/todos-example/lib/hooks/use-toggle-todo.ts` | one `mutationOptions` hook per action, list invalidation       |
+| app     | `apps/studio/src/components/todos/todos-example/lib/hooks/use-todos-list.ts`  | the list-hook contract: `isError`, error copy, `retry`         |
 
 Realtime follows the same order: `domain/src/schemas/room.ts` (the `RoomEvent` union),
 `service/src/room/` (hub and bus, [`docs/room-bus.md`](docs/room-bus.md)),
@@ -119,6 +119,7 @@ and `bun run repo db:generate --app studio` (a drop migration, or a fresh baseli
 deploy).
 
 **Todos**
+
 - domain: `db/todos.ts`, `entities/todos.ts`, `schemas/todos.ts`, `values/todos.ts` and their
   barrel lines.
 - service: `queries/todos/`, `mutations/todos/` (with `TodoError` and `__tests__/ownership.test.ts`) and
@@ -130,6 +131,7 @@ deploy).
 - `__tests__/values.ts`: point `protectedQuery` at one of your protected queries.
 
 **Chat (realtime)**
+
 - domain: `db/chat.ts`, `entities/chat.ts`, `schemas/chat.ts`, `schemas/room.ts` (and its test),
   `values/chat.ts`.
 - service: `queries/chat/`, `mutations/chat/`, `values/chat/`, and `room/` (hub, bus and their
@@ -144,6 +146,7 @@ deploy).
 - `docs/room-bus.md`, and the room entries in `docs/decisions.md` if they no longer apply.
 
 **Home demo**
+
 - `components/home/` and `routes/index.tsx`'s component. Sign-in does not depend on it
   (`components/auth/` owns the form).
 
@@ -161,7 +164,7 @@ In Coolify:
 
 1. **Build Pack** → Railpack. **Base Directory** → `/` (shared workspace monorepo, not the app folder).
 2. **Environment Variables** → add `RAILPACK_CONFIG_FILE=apps/studio/railpack.json` with **Build Variable** enabled.
-3. **No pre-deployment command.** Coolify runs that inside the *previous* container before the new image
+3. **No pre-deployment command.** Coolify runs that inside the _previous_ container before the new image
    exists, so it would apply last deploy's migrations. `railpack.json`'s `startCommand` migrates inside the
    new container and only then serves; a failed migration fails the healthcheck and rolls back. Write
    migrations expand/contract: the old container keeps serving during the rollout.
@@ -205,6 +208,7 @@ image. Dry-run the plan locally with the [Railpack CLI](https://railpack.com/get
 ## 🚧 Production notes
 
 ### Scaling past one instance
+
 Presence + chat fan out through a `RoomBus` (`packages/studio/service/src/room/`). With `CACHE_URL`
 set the Redis implementation is used: events go over a channel per room, presence lives in a hash
 plus a per-connection TTL key refreshed by a 15 s heartbeat (gone after 45 s), status is set by the
@@ -213,11 +217,13 @@ stream re-syncs). Without `CACHE_URL` the in-process bus is used, which is fine 
 for tests. Chat history is always Postgres. Design and invariants: [`docs/room-bus.md`](docs/room-bus.md).
 
 ### Sockets behind the proxy
+
 The tRPC adapter pings every 30 s so idle-timeouts never close a quiet tab, and the crossws upgrade
 hook rejects browser origins outside `BASE_URL` + `TRUSTED_ORIGINS` (cookies ride cross-site
 upgrades; CORS does not apply to WebSockets).
 
 ### Security boundary
+
 Built servers send HSTS, `nosniff`, a strict referrer policy and `frame-ancestors 'none'` on every
 route (`routeRules` in `vite.config.ts`). `/api/trpc` takes JSON POSTs only (415 otherwise), refuses
 a browser `Origin` outside `BASE_URL` + `TRUSTED_ORIGINS` (403), caps bodies at 1 MiB (413) and
