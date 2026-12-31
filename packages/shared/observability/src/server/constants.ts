@@ -1,4 +1,4 @@
-import { SeverityNumber } from '@opentelemetry/api-logs'
+import { SeverityNumber } from '@opentelemetry/api'
 
 /** Shutdown budget: the hub drains first, and SERVER_SHUTDOWN_TIMEOUT is 10 s in total. */
 export const FLUSH_TIMEOUT_MS = 2_000

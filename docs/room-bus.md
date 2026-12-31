@@ -6,12 +6,12 @@ which makes every instance see the same room.
 
 ## Shapes
 
-| thing | Redis | Local |
-| --- | --- | --- |
-| events | `PUBLISH room:{id}` (superjson, validated by `RoomEventSchema`) | `EventEmitter` |
-| presence record | hash `room:{id}:members` field = connectionId, value = member JSON | `Map<connectionId, record>` |
-| liveness | key `room:{id}:alive:{connectionId}`, `EX 45`, refreshed every 15 s | `lastSeen` timestamp |
-| status | stored in the member JSON, set by the client (`room.setStatus`) | same |
+| thing           | Redis                                                               | Local                       |
+| --------------- | ------------------------------------------------------------------- | --------------------------- |
+| events          | `PUBLISH room:{id}` (superjson, validated by `RoomEventSchema`)     | `EventEmitter`              |
+| presence record | hash `room:{id}:members` field = connectionId, value = member JSON  | `Map<connectionId, record>` |
+| liveness        | key `room:{id}:alive:{connectionId}`, `EX 45`, refreshed every 15 s | `lastSeen` timestamp        |
+| status          | stored in the member JSON, set by the client (`room.setStatus`)     | same                        |
 
 A connection is one `room.stream` subscription. A user with two tabs is two connections; readers
 collapse connections to one member per user (`active` beats `idle`).
@@ -22,7 +22,7 @@ collapse connections to one member per user (`active` beats `idle`).
   it publishes `join` only when the count is 1. Leave deletes and then counts; `leave` only at 0.
   In Redis both run as one Lua script that also does the `PUBLISH`, so concurrent connections of
   the same user cannot both stay silent, and event order equals state order across instances.
-- **Snapshot boundary.** `stream` subscribes, joins, loads history, then reads members *last* and
+- **Snapshot boundary.** `stream` subscribes, joins, loads history, then reads members _last_ and
   yields `sync`. Joins queued before that point are dropped when the user is listed. A chat already
   in a snapshot is dropped for the stream's lifetime, since its notification may trail the history
   read. Everything else passes untouched. A bus reconnect queues a `resync` marker, so the fresh

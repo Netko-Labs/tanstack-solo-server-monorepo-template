@@ -9,19 +9,19 @@ This file uses neutral placeholders: `{app}`, `{context}`, `{module}`, `{entity}
 
 ## 1. Vocabulary
 
-| Term | Meaning |
-| --- | --- |
-| context | A grouping folder that owns child modules (`components/`, `integrations/`, a feature folder, a backend layer). |
-| module | A folder with a public surface and an `index.ts` barrel. A **component module** has a `.tsx`; a **logic module** does not. |
-| `lib/` | A context's internal implementation: `hooks/`, `utils`, `types`, `constants`, `values`. Private to the context. Universal — any app or backend layer. |
-| `hooks/` | Obligatory subfolder for `use-*.ts` hooks, in any module. |
-| `shared/` | Per-context reuse bucket (`{context}/shared/`): code reused by lower levels in the subtree, or exported. Universal across the monorepo. |
-| `core/` | App-root providers, layouts, and shells not tied to a single feature. |
-| store | Client-state coordination (e.g. a Zustand store), colocated with the feature it serves. |
-| barrel | An `index.ts` that only re-exports. |
-| layer | A backend package: `domain`, `repository`, `service`, `trpc`. |
-| kind | A service top-level folder by role: `queries`, `mutations`, `utils`, `values`, `logger`. |
-| integration | A service folder whose children are interchangeable providers (`email/resend/`), with a dispatcher at its root. |
+| Term        | Meaning                                                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| context     | A grouping folder that owns child modules (`components/`, `integrations/`, a feature folder, a backend layer).                                        |
+| module      | A folder with a public surface and an `index.ts` barrel. A **component module** has a `.tsx`; a **logic module** does not.                            |
+| `lib/`      | A context's internal implementation: `hooks/`, `utils`, `types`, `constants`, `values`. Private to the context. Universal — any app or backend layer. |
+| `hooks/`    | Obligatory subfolder for `use-*.ts` hooks, in any module.                                                                                             |
+| `shared/`   | Per-context reuse bucket (`{context}/shared/`): code reused by lower levels in the subtree, or exported. Universal across the monorepo.               |
+| `core/`     | App-root providers, layouts, and shells not tied to a single feature.                                                                                 |
+| store       | Client-state coordination (e.g. a Zustand store), colocated with the feature it serves.                                                               |
+| barrel      | An `index.ts` that only re-exports.                                                                                                                   |
+| layer       | A backend package: `domain`, `repository`, `service`, `trpc`.                                                                                         |
+| kind        | A service top-level folder by role: `queries`, `mutations`, `utils`, `values`, `logger`.                                                              |
+| integration | A service folder whose children are interchangeable providers (`email/resend/`), with a dispatcher at its root.                                       |
 
 ## 2. Modules & Scope
 
@@ -103,19 +103,19 @@ no `lib/` wrapper, since the module itself is the implementation:
 
 A module's "internal area" = `lib/` for a component module, or the module root for a logic module.
 
-| You have… | Put it in |
-| --- | --- |
-| a hook | the internal area's `hooks/use-*.ts` (always a `hooks/` subfolder) |
-| a pure helper | internal `utils.ts` → `utils/` when many or > 300 lines |
-| a type / interface / enum | internal `types.ts` → `types/` when many or > 300 lines |
-| immutable config / limit / key | internal `constants.ts` (`UPPER_SNAKE_CASE`) → `constants/` when many or > 300 lines |
-| static copy / preset / label map | internal `values.ts` → `values/` when many or > 300 lines |
-| the module barrel | `{module}/index.ts` (re-exports only) |
-| code reused lower in a context, or exported | `{context}/shared/{module}/` |
-| an app-root provider / layout / shell | `components/core/` |
-| a cross-app primitive | `packages/shared/*` |
-| shared client state / command registration | a feature store (`use-*-store.ts`); server state stays in the data layer |
-| a cross-feature DOM event helper | a `shared/` logic module (e.g. `shared/dom-events/`), never a `window` event bus |
+| You have…                                   | Put it in                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| a hook                                      | the internal area's `hooks/use-*.ts` (always a `hooks/` subfolder)                   |
+| a pure helper                               | internal `utils.ts` → `utils/` when many or > 300 lines                              |
+| a type / interface / enum                   | internal `types.ts` → `types/` when many or > 300 lines                              |
+| immutable config / limit / key              | internal `constants.ts` (`UPPER_SNAKE_CASE`) → `constants/` when many or > 300 lines |
+| static copy / preset / label map            | internal `values.ts` → `values/` when many or > 300 lines                            |
+| the module barrel                           | `{module}/index.ts` (re-exports only)                                                |
+| code reused lower in a context, or exported | `{context}/shared/{module}/`                                                         |
+| an app-root provider / layout / shell       | `components/core/`                                                                   |
+| a cross-app primitive                       | `packages/shared/*`                                                                  |
+| shared client state / command registration  | a feature store (`use-*-store.ts`); server state stays in the data layer             |
+| a cross-feature DOM event helper            | a `shared/` logic module (e.g. `shared/dom-events/`), never a `window` event bus     |
 
 **Every module — component or logic — has a root `index.ts` barrel**, and it is the module's only
 public entry. Import a module through its barrel (`@/{context}/{module}`), never through its inner
@@ -169,7 +169,7 @@ repository/  db/      client + Tx type + migrations + seed (optional)
              index.ts
 ```
 
-The repository owns *how to reach* the database, never *what to ask it*: the client, the `Tx`
+The repository owns _how to reach_ the database, never _what to ask it_: the client, the `Tx`
 type, migrations, an optional seed, and the cache client with its pub/sub primitives. Named queries
 and mutations do not belong here — a `find-user-by-email.ts` under `repository/` is a layering bug,
 not a repository. Object storage and other external services are not repository concerns: they get
@@ -177,7 +177,7 @@ a shared client (see **External services**). A seed refuses to run in production
 and deletes and re-inserts only its own rows.
 
 **`service`** — business logic and every operation that touches the database. Folders read
-**general to specific**: the top level is the *kind* of thing, the level under it is the *entity*
+**general to specific**: the top level is the _kind_ of thing, the level under it is the _entity_
 it serves, and the file is one concept:
 
 ```
@@ -207,7 +207,7 @@ One concept per file: one operation, one value group, one error with its codes. 
 `queries/` and `mutations/` export exactly one operation. Grab-bag modules (`*-utils.ts` holding
 unrelated helpers) are split by concept.
 
-**Integrations invert the order.** A folder is an integration when the folder itself *is* the
+**Integrations invert the order.** A folder is an integration when the folder itself _is_ the
 generality and its children are interchangeable providers, not entities: `email/` holds
 `email/resend/`, `email/smtp/`, `email/console/`, and a dispatcher at its root picks between them.
 An integration may keep grouped files at its root. Everything else follows kind-then-entity.
@@ -300,8 +300,8 @@ These rules apply to frontend UI code (apps and shared UI packages). They extend
   one hook.
 - When logic exceeds the budget, extract a colocated custom hook into `lib/hooks/` or move shared
   client state to a store. Split hooks by concern — data fetching, subscriptions, copy/actions,
-  keyboard shortcuts, and bridge registration each get their own hook. If the overflow is *state that
-  distant or sibling UI also touches*, lift that slice into a store; local/ephemeral state stays in
+  keyboard shortcuts, and bridge registration each get their own hook. If the overflow is _state that
+  distant or sibling UI also touches_, lift that slice into a store; local/ephemeral state stays in
   the hook — see **State & Wiring**.
 - Presentation stays in the component; data fetching, subscriptions, derived state, and pure helpers
   move to hooks, `lib/`, a `shared/` module, or a store.
@@ -408,7 +408,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
 - A comment carries only what code cannot: a constraint, an invariant, why not the obvious way, an
   external system's quirk, units, side effects. One or two lines; longer reasoning goes to `docs/`
   or the PR.
-- If a comment explains *what*, rename or restructure until it is unnecessary.
+- If a comment explains _what_, rename or restructure until it is unnecessary.
 - Never: section-header banners, comments on object properties, narration, reviewer-directed
   justification.
 - No TSDoc/JSDoc by default; types and names are the docs.

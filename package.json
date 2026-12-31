@@ -17,22 +17,19 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.14",
-    "@commitlint/cli": "^21.2.3",
-    "@turbo/gen": "^2.11.5",
-    "@types/bun": "^1.4.2",
+    "@biomejs/biome": "2.6.12",
+    "@commitlint/cli": "^21.3.0",
+    "@turbo/gen": "^2.11.18",
+    "@types/bun": "^1.5.0",
     "husky": "^9.1.7",
-    "turbo": "^2.11.5",
-    "typescript": "7.0.2"
+    "turbo": "^2.11.18",
+    "typescript": "7.1.2"
   },
-  "packageManager": "bun@1.4.0",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/shared/*",
     "packages/configs/*",
     "packages/studio/*"
-  ],
-  "patchedDependencies": {
-    "nitro@3.0.260903-beta": "patches/nitro@3.0.260903-beta.patch"
-  }
+  ]
 }

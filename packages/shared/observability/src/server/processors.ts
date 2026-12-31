@@ -1,6 +1,6 @@
 import type { Attributes } from '@opentelemetry/api'
 import type { LogRecordProcessor, ReadWriteLogRecord } from '@opentelemetry/sdk-logs'
-import type { Span, SpanProcessor } from '@opentelemetry/sdk-trace-base'
+import type { Span, SpanProcessor } from '@opentelemetry/sdk-trace'
 
 /** code-whiskers reads only `service.name` from the resource, so release and env ride on every span. */
 export class AttributeSpanProcessor implements SpanProcessor {

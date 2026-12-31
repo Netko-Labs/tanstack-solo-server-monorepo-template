@@ -4,11 +4,13 @@ Failure modes and the rule that prevents them. Short, current, one entry per cor
 
 ## Tooling
 
-- **The nitro patch key is the exact nitro version.** Bumping nitro without renaming
-  `patches/nitro@<version>.patch` and its `patchedDependencies` key drops the patch: `bun install`
-  exits 0 with no warning, then every request answers 500 with
-  `[crossws] Using Node.js adapter in an incompatible environment`. Found 2026-10-01 in the freeze
-  audit. Check: `bun run repo check:nitro-patch --app studio` (`serve` and CI run it).
+- **A `patchedDependencies` key is the exact version.** Bumping the package without renaming the
+  patch drops it: `bun install` exits 0 with no warning. The nitro patch did this (every request
+  answered 500 with `[crossws] Using Node.js adapter in an incompatible environment`); it is gone
+  since nitro 3.0.26123000, and `test:smoke --dev` guards dev sockets now. Found 2026-10-01.
+- **bun reuses a patched copy from `node_modules/.bun`.** Removing a patch and reinstalling the same
+  version keeps the patched files ("no changes"). Delete `node_modules/.bun/<pkg>@<version>` before
+  testing the unpatched package. Found 2026-12-30 in the deps bump.
 - **turbo writes its block back into `AGENTS.md`.** Deleting the file or the managed block does not
   stick; turbo re-adds it before repository commands when it detects an agent. Keep house content
   outside the block. Found 2026-10-01 in the freeze audit.
