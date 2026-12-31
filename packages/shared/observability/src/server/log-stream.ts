@@ -1,5 +1,4 @@
-import { context } from '@opentelemetry/api'
-import { logs } from '@opentelemetry/api-logs'
+import { context, logs } from '@opentelemetry/api'
 import type { LogLineStream } from '../types'
 import {
   DEFAULT_SEVERITY,

@@ -1,10 +1,15 @@
-import { logs } from '@opentelemetry/api-logs'
+import { context, logs, propagation, trace } from '@opentelemetry/api'
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
+import {
+  CompositePropagator,
+  W3CBaggagePropagator,
+  W3CTraceContextPropagator,
+} from '@opentelemetry/core'
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { resourceFromAttributes } from '@opentelemetry/resources'
 import { BatchLogRecordProcessor, LoggerProvider } from '@opentelemetry/sdk-logs'
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base'
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node'
+import { BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import * as Sentry from '@sentry/node'
 import type { OtlpConfig, ServerTelemetryConfig } from '../types'
 import { DROPPED_INTEGRATIONS, FLUSH_TIMEOUT_MS } from './constants'
@@ -25,6 +30,17 @@ function initSentry(dsn: string, { release, environment }: ServerTelemetryConfig
   })
 }
 
+// What sdk-trace-node's register() did before OTel 3 folded it into sdk-trace.
+function registerTracing(provider: TracerProvider): void {
+  context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
+  propagation.setGlobalPropagator(
+    new CompositePropagator({
+      propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()],
+    }),
+  )
+  trace.setGlobalTracerProvider(provider)
+}
+
 // Always the JSON exporters: code-whiskers answers protobuf with 415.
 function initOtlp(otlp: OtlpConfig, config: ServerTelemetryConfig): void {
   const resource = resourceFromAttributes({
@@ -35,17 +51,20 @@ function initOtlp(otlp: OtlpConfig, config: ServerTelemetryConfig): void {
   const attributes = { release: config.release, 'deployment.environment': config.environment }
   const exportTimeoutMillis = FLUSH_TIMEOUT_MS
 
-  providers.tracer = new NodeTracerProvider({
+  providers.tracer = new TracerProvider({
     resource,
     spanProcessors: [
       new AttributeSpanProcessor(attributes),
-      new BatchSpanProcessor(
-        new OTLPTraceExporter({ url: otlpUrl(otlp.endpoint, 'traces'), headers: otlp.headers }),
-        { exportTimeoutMillis },
-      ),
+      new BatchSpanProcessor({
+        exporter: new OTLPTraceExporter({
+          url: otlpUrl(otlp.endpoint, 'traces'),
+          headers: otlp.headers,
+        }),
+        exportTimeoutMillis,
+      }),
     ],
   })
-  providers.tracer.register()
+  registerTracing(providers.tracer)
 
   providers.logger = new LoggerProvider({
     resource,
