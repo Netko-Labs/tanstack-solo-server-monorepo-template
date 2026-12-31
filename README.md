@@ -50,8 +50,7 @@ app installed, replace that label with `ubuntu-latest` in `.github/workflows/ci.
 ## ⚡ Quick start
 
 Prerequisites: [Bun](https://bun.sh/) 1.5.0 (the `packageManager` version; older Bun lacks the Redis
-client and cannot apply the nitro patch) and Docker (Postgres and Redis run from
-`apps/studio/compose.yml`).
+client) and Docker (Postgres and Redis run from `apps/studio/compose.yml`).
 
 ```bash
 bun install
@@ -63,7 +62,7 @@ The server listens on http://localhost:3000 (WebSocket at `ws://localhost:3000/t
 is the signed-in CRUD example, `/chat` the presence + live chat room. Every command, with what it
 does, is in `CLAUDE.md` → Commands and [`packages/shared/cli/README.md`](packages/shared/cli/README.md).
 If every dev route answers 500 with `[crossws] Using Node.js adapter in an incompatible environment`,
-see `CLAUDE.md` → Nitro patch (`bun run repo check:nitro-patch --app studio`).
+see `CLAUDE.md` → Dev sockets (`bun run repo test:smoke --app studio --dev`).
 
 ## 🏗️ Project structure
 
@@ -171,7 +170,7 @@ In Coolify:
 4. **Healthcheck** → `/api/health` on port 3000 (503 when Postgres or Redis is unreachable; it also
    reports `release` and `environment`). The runtime image gets `curl` from `railpack.json`'s
    `deploy.aptPackages`; without it Coolify's probe can never pass. **Watch Paths** → `apps/studio/**`,
-   `packages/studio/**`, `packages/configs/studio-config/**`, `packages/shared/**`, `patches/**`,
+   `packages/studio/**`, `packages/configs/studio-config/**`, `packages/shared/**`,
    `package.json`, `bun.lock`.
 5. Runtime variables (the full list, with defaults, is `apps/studio/sample.env`). Required in
    production, or the app refuses to boot: `BASE_URL`, `DATABASE_URL`, `AUTH_SECRET` (32+ characters,

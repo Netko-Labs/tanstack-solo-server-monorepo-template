@@ -15,14 +15,18 @@ import { TRPC_PROBES } from './values'
 
 // Boots the built server the way a deploy does and probes HTTP and the socket.
 // Run with `bun run repo test:smoke --app <name>` after `bun run repo build --app <name>`.
+// `--dev` boots `vite dev` instead: Nitro's dev worker under Bun is where sockets broke before nitro
+// 3.0.26123000 (docs/decisions.md), and the production build never runs it.
 
 const { values: args } = parseArgs({
   options: {
     app: { type: 'string', default: 'studio' },
     port: { type: 'string', default: String(DEFAULT_SMOKE_PORT) },
+    dev: { type: 'boolean', default: false },
   },
 })
 const app = args.app ?? 'studio'
+const isDev = args.dev === true
 const port = Number(args.port)
 const baseUrl = `http://127.0.0.1:${port}`
 const databaseUrl = process.env.DATABASE_URL ?? ''
@@ -33,31 +37,33 @@ if (!databaseUrl) {
   process.exit(1)
 }
 
+const appDir = path.join(import.meta.dir, '..', 'apps', app)
+// vite's bin file run in this process: `bun --bun vite` forks it, and a kill would orphan the child.
+const viteBin = () =>
+  path.join(path.dirname(Bun.resolveSync('vite/package.json', appDir)), 'bin', 'vite.js')
+const command = isDev
+  ? ['bun', '--bun', viteBin(), 'dev', '--strictPort', '--host', '127.0.0.1']
+  : ['bun', '--no-install', path.join(appDir, '.output/server/index.mjs')]
+
 const output: string[] = []
-const server = Bun.spawn(
-  [
-    'bun',
-    '--no-install',
-    path.join(import.meta.dir, '..', 'apps', app, '.output/server/index.mjs'),
-  ],
-  {
-    env: {
-      PATH: process.env.PATH ?? '',
-      HOME: process.env.HOME ?? '',
-      NODE_ENV: 'production',
-      PORT: String(port),
-      BASE_URL: baseUrl,
-      DATABASE_URL: databaseUrl,
-      CACHE_URL: cacheUrl,
-      AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
-      RESEND_API_KEY: 're_smoke_never_sends',
-      // srvx skips its SIGTERM drain when CI is set, and GitHub sets it.
-      CI: '',
-    },
-    stdout: 'pipe',
-    stderr: 'pipe',
+const server = Bun.spawn(command, {
+  cwd: appDir,
+  env: {
+    PATH: process.env.PATH ?? '',
+    HOME: process.env.HOME ?? '',
+    NODE_ENV: isDev ? 'development' : 'production',
+    PORT: String(port),
+    BASE_URL: baseUrl,
+    DATABASE_URL: databaseUrl,
+    CACHE_URL: cacheUrl,
+    AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
+    RESEND_API_KEY: 're_smoke_never_sends',
+    // srvx skips its SIGTERM drain when CI is set, and GitHub sets it.
+    CI: '',
   },
-)
+  stdout: 'pipe',
+  stderr: 'pipe',
+})
 collect(server.stdout)
 collect(server.stderr)
 
@@ -84,11 +90,13 @@ async function stopsCleanly(socket?: WebSocket) {
   const closed = socket ? closeCode(socket) : Promise.resolve(1001)
   server.kill('SIGTERM')
   const code = await withTimeout(server.exited, SHUTDOWN_TIMEOUT_MS, 'no exit after SIGTERM')
+  // The drain is the built server's contract; vite dev just dies on the signal (143).
+  if (isDev) return
   assert(code === 0, `exit code ${code}`)
   assert((await closed) === 1001, 'the open socket was not closed with 1001')
 }
 
-console.log(`🔥 smoke: ${app} on :${port}`)
+console.log(`🔥 smoke: ${app} ${isDev ? 'vite dev' : 'build'} on :${port}`)
 
 await check('health reports its services', async () => {
   const health = await waitForHealth(baseUrl, () => server.exitCode)
@@ -112,7 +120,7 @@ await check('a foreign Origin cannot open the socket', async () => {
 const probes = TRPC_PROBES[app]
 if (!probes) {
   console.log(`ℹ️  no tRPC probes for ${app}: add its paths to TRPC_PROBES in __tests__/values.ts`)
-  await check('SIGTERM exits 0', () => stopsCleanly())
+  await check(isDev ? 'SIGTERM stops vite dev' : 'SIGTERM exits 0', () => stopsCleanly())
 } else {
   await check('an anonymous protected query is 401 over HTTP', async () => {
     const res = await fetch(`${baseUrl}/api/trpc/${probes.protectedQuery}`)
@@ -146,7 +154,10 @@ if (!probes) {
     })
   }
 
-  await check('SIGTERM closes the socket with 1001 and exits 0', () => stopsCleanly(socket))
+  const stopLabel = isDev
+    ? 'SIGTERM stops vite dev'
+    : 'SIGTERM closes the socket with 1001 and exits 0'
+  await check(stopLabel, () => stopsCleanly(socket))
 }
 
 console.log(`✅ smoke passed for ${app}`)

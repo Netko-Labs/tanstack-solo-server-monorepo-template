@@ -60,7 +60,9 @@ export const testSmoke = async (args: string[]) => {
     process.exit(1)
   }
 
-  if (!fs.existsSync(path.join(getAppDir(appName), '.output', 'server', 'index.mjs'))) {
+  const isDev = args.includes('--dev')
+  const outputEntry = path.join(getAppDir(appName), '.output', 'server', 'index.mjs')
+  if (!isDev && !fs.existsSync(outputEntry)) {
     console.error(`❌ apps/${appName} has no build. Run: bun run repo build --app ${appName}`)
     process.exit(1)
   }
@@ -71,7 +73,8 @@ export const testSmoke = async (args: string[]) => {
     GATED_SUITE_VARS.flatMap((name) => (appEnv[name] ? [[name, appEnv[name]]] : [])),
   )
 
-  await run(['bun', '__tests__/smoke.ts', '--app', appName], { cwd: getRootDir(), env })
+  const mode = isDev ? ['--dev'] : []
+  await run(['bun', '__tests__/smoke.ts', '--app', appName, ...mode], { cwd: getRootDir(), env })
 }
 
 async function countTestTasks(filter: string, cwd: string): Promise<number> {

@@ -46,7 +46,6 @@ jobs:
             .turbo
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
-      - run: bun run repo check:nitro-patch --app studio
       - run: cp apps/studio/sample.env apps/studio/.env
       - run: bun run repo db:generate --app studio
       - name: no schema change without its committed migration
@@ -54,6 +53,7 @@ jobs:
           drift=$(git status --porcelain -- packages/studio/repository/src/db/drizzle)
           test -z "$drift" || { echo "$drift"; echo 'schema changed without a committed migration'; exit 1; }
       - run: bun run repo db:migrate --app studio
+      - run: bun run repo test:smoke --app studio --dev
       - run: bun run check-types
       - run: bun run fmt-lint
       - run: bun run test

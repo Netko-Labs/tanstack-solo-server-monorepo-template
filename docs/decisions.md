@@ -12,6 +12,22 @@ revisit.
 | Hydrate a tRPC query cache during SSR (`unstable_localLink` + `@tanstack/react-router-ssr-query`)? | No. Route data goes through server functions (see _Route data through server functions_). | The first page whose loader must prime the same data a tRPC query then owns.  |
 | Portless dev hosts (`{app}.{project}.localhost`, generator-registered, HMR behind the proxy)?      | Fixed `PORT` per app from its `.env`.                                                     | Before a second app or a second project from this template runs side by side. |
 
+## Dev sockets guarded by a dev smoke, not a nitro patch
+
+2026-12-30 · deps bump
+
+- **Context:** nitro 3.0.26123000 rewrote its Vite dev entry and now exports the crossws hooks
+  itself (nitrojs/nitro#4597), so `vite dev` under Bun upgrades sockets without
+  `patches/nitro@*.patch`. The old CI check only proved the patch text was on disk.
+- **Decision:** drop the patch, `patchedDependencies` and `check:nitro-patch`. CI runs
+  `bun run repo test:smoke --app studio --dev`: the same probes as the build smoke, against
+  `vite dev`, minus the SIGTERM drain (a built-server contract).
+- **Consequence:** a nitro bump that breaks dev sockets fails CI on the behavior. The dev smoke
+  failed on 3.0.260903-beta unpatched with the original crossws error, and passes on 3.0.26123000.
+- **Considered and not used:** keeping the marker check against the new dev entry (tests a string,
+  not the socket).
+- **Revisit when:** a dev-only failure the smoke does not probe.
+
 ## Tests live in `__tests__/`, test doubles in `__mocks__/`, beside their subject
 
 2026-10-01 · freeze pass · Juan's call
@@ -347,7 +363,7 @@ revisit.
 
 ## Nitro dev patch for WebSockets under Bun
 
-2026-09-29 · #13
+2026-09-29 · #13 · superseded by _Dev sockets guarded by a dev smoke, not a nitro patch_
 
 - **Context:** Nitro's Vite dev worker does not install the crossws Bun plugin, so `vite dev`
   under Bun cannot upgrade sockets.

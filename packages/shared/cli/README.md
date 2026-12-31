@@ -24,12 +24,11 @@ bun run status       # Show monorepo status
 
 ### Development
 
-| Command                          | Description                                                                             |
-| -------------------------------- | --------------------------------------------------------------------------------------- |
-| `dev --app <name>`               | Docker up, `db:generate`, `db:migrate`, then the dev server (needs `apps/<name>/.env`)  |
-| `serve --app <name>`             | Start the dev server only (checks the nitro patch first)                                |
-| `build --app <name>`             | Build for production                                                                    |
-| `check:nitro-patch --app <name>` | Fail unless `patches/nitro@*.patch` reached the installed nitro (`serve` runs it first) |
+| Command              | Description                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `dev --app <name>`   | Docker up, `db:generate`, `db:migrate`, then the dev server (needs `apps/<name>/.env`) |
+| `serve --app <name>` | Start the dev server only                                                              |
+| `build --app <name>` | Build for production                                                                   |
 
 ### Docker
 
@@ -63,6 +62,7 @@ bun run status       # Show monorepo status
 | `test --watch`              | Run tests in watch mode                                                                                                                            |
 | `test --coverage`           | Run tests with coverage                                                                                                                            |
 | `test:smoke [--app <name>]` | Boot the built server (`build` first) in production mode on :4790 and probe health, SSR, tRPC and the socket (`__tests__/smoke.ts`)                |
+| `test:smoke --dev`          | The same probes against `vite dev` (no build), minus the SIGTERM drain                                                                             |
 
 ### Utilities
 
